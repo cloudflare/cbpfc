@@ -37,7 +37,7 @@ type Res struct {
 	CPUTime time.Duration
 }
 
-func (o Opts) cmd(inputFile string, outputFile string) (*exec.Cmd, error) {
+func (o Opts) cmd(inputFile string, outputFile string, cpu string) (*exec.Cmd, error) {
 	flags := []string{
 		"-O2",
 		"-Wall", "-Werror",
@@ -48,6 +48,9 @@ func (o Opts) cmd(inputFile string, outputFile string) (*exec.Cmd, error) {
 		"-x", "c", inputFile,
 		// output
 		"-o", outputFile,
+	}
+	if cpu != "" {
+		flags = append(flags, "-mcpu="+cpu)
 	}
 
 	for _, include := range o.Include {
@@ -69,6 +72,12 @@ func (o Opts) cmd(inputFile string, outputFile string) (*exec.Cmd, error) {
 
 // Compile compiles a C source string into an ELF, and returns metadata in Res.
 func CompileRes(source []byte, name string, opts Opts) (Res, error) {
+	return CompileResWithCPU(source, name, opts, "")
+}
+
+// CompileResWithCPU compiles a C source for the specified BPF CPU and returns
+// the ELF and compilation metadata. An empty cpu uses clang's default.
+func CompileResWithCPU(source []byte, name string, opts Opts, cpu string) (Res, error) {
 	// Use stdout if no output dir is set to avoid a temporary file.
 	input := "-"
 	output := "-"
@@ -87,7 +96,7 @@ func CompileRes(source []byte, name string, opts Opts) (Res, error) {
 		}
 	}
 
-	cmd, err := opts.cmd(input, output)
+	cmd, err := opts.cmd(input, output, cpu)
 	if err != nil {
 		return Res{}, err
 	}
